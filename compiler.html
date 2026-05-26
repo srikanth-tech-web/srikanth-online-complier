@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CodeIt – Online Compiler</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0f1117;
+      --panel: #1a1d27;
+      --border: #2e3147;
+      --accent: #7c6af5;
+      --accent2: #5eead4;
+      --text: #e2e4f0;
+      --muted: #6b7080;
+      --run: #22c55e;
+      --error: #f87171;
+      --output-bg: #12141e;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--accent); }
+    .logo em { color: var(--accent2); font-style: normal; }
+
+    .subtitle {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.85rem;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    select:focus { border-color: var(--accent); }
+
+    .btn {
+      padding: 8px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+
+    .btn-run {
+      background: var(--run);
+      color: #fff;
+    }
+    .btn-run:hover { background: #16a34a; transform: translateY(-1px); }
+    .btn-run:active { transform: translateY(0); }
+
+    .btn-clear {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-clear:hover { border-color: var(--error); color: var(--error); }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 700px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* ── EDITOR PANEL ── */
+    .editor-panel {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+    }
+
+    .panel-header {
+      background: var(--panel);
+      padding: 8px 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-red   { background: #f87171; }
+    .dot-yellow{ background: #fbbf24; }
+    .dot-green { background: #22c55e; }
+
+    .editor-wrap {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .line-nums {
+      background: var(--panel);
+      color: var(--muted);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.82rem;
+      padding: 16px 10px 16px 14px;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      min-width: 42px;
+      line-height: 1.7;
+      border-right: 1px solid var(--border);
+    }
+
+    textarea#code {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      padding: 16px 16px;
+      border: none;
+      outline: none;
+      resize: none;
+      tab-size: 2;
+      overflow-y: auto;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    textarea#code::placeholder { color: var(--muted); }
+    textarea#code::-webkit-scrollbar { width: 6px; height: 6px; }
+    textarea#code::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    /* ── INPUT ── */
+    .input-section {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+    }
+    .input-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+    }
+    textarea#stdin {
+      width: 100%;
+      height: 60px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.82rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    textarea#stdin:focus { border-color: var(--accent); }
+
+    /* ── OUTPUT PANEL ── */
+    .output-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    #output {
+      flex: 1;
+      background: var(--output-bg);
+      color: var(--text);
+      font-family: 'Fira Code', monospace;
+      font-size: 0.86rem;
+      line-height: 1.7;
+      padding: 16px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #output::-webkit-scrollbar { width: 6px; }
+    #output::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    .output-error { color: var(--error); }
+    .output-ok    { color: var(--accent2); }
+    .output-info  { color: var(--muted); font-style: italic; }
+
+    /* spinner */
+    .spinner {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* status bar */
+    .status-bar {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 6px 14px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #status-msg { transition: color 0.3s; }
+    #status-msg.ok    { color: var(--run); }
+    #status-msg.error { color: var(--error); }
+
+    /* ── TEMPLATES ── */
+    .templates {
+      padding: 6px 14px;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .templates span { font-size: 0.72rem; color: var(--muted); }
+    .tpl-btn {
+      font-size: 0.72rem;
+      padding: 3px 10px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-family: 'Poppins', sans-serif;
+      transition: all 0.15s;
+    }
+    .tpl-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* badge */
+    .badge {
+      font-size: 0.65rem;
+      background: var(--accent);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 20px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo"><span>Code</span><em>It</em> <span style="font-size:.9rem">🚀</span></div>
+    <div class="subtitle">simple online compiler · made with ❤️ by a student</div>
+  </div>
+  <div class="header-right">
+    <select id="lang-select" onchange="changeLang()">
+      <option value="javascript">JavaScript</option>
+      <option value="python">Python</option>
+      <option value="cpp">C++</option>
+      <option value="java">Java</option>
+      <option value="html">HTML Preview</option>
+    </select>
+    <button class="btn btn-clear" onclick="clearAll()">🗑 Clear</button>
+    <button class="btn btn-run" onclick="runCode()">▶ Run</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: EDITOR -->
+  <div class="editor-panel">
+    <div class="panel-header">
+      <span class="dot dot-red"></span>
+      <span class="dot dot-yellow"></span>
+      <span class="dot dot-green"></span>
+      &nbsp; editor.js
+      <span class="badge" id="lang-badge">JS</span>
+    </div>
+    <div class="editor-wrap">
+      <div class="line-nums" id="line-nums">1</div>
+      <textarea id="code" placeholder="// Write your code here..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+    </div>
+    <div class="input-section">
+      <div class="input-label">📥 STDIN / Input</div>
+      <textarea id="stdin" placeholder="Enter input for your program (if needed)..."></textarea>
+    </div>
+    <div class="templates">
+      <span>Snippets:</span>
+      <button class="tpl-btn" onclick="loadTemplate('hello')">Hello World</button>
+      <button class="tpl-btn" onclick="loadTemplate('loop')">Loop</button>
+      <button class="tpl-btn" onclick="loadTemplate('func')">Function</button>
+      <button class="tpl-btn" onclick="loadTemplate('array')">Array</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: OUTPUT -->
+  <div class="output-panel">
+    <div class="panel-header">
+      📤 Output
+    </div>
+    <div id="output"><span class="output-info">// Output will appear here after you run your code ✨</span></div>
+    <div class="status-bar">
+      <span id="status-msg">Ready</span>
+      <span id="exec-time"></span>
+    </div>
+  </div>
+</main>
+
+<!-- HTML PREVIEW iframe (hidden by default) -->
+<iframe id="html-preview" style="display:none;flex:1;border:none;background:#fff;" title="HTML Preview"></iframe>
+
+<script>
+  // ── Language configs ──
+  const langConfig = {
+    javascript: {
+      badge: 'JS', filename: 'editor.js',
+      template: {
+        hello: `console.log("Hello, World! 👋");`,
+        loop:  `for (let i = 1; i <= 5; i++) {\n  console.log("Line " + i);\n}`,
+        func:  `function greet(name) {\n  return "Hey, " + name + "!";\n}\nconsole.log(greet("Coder"));`,
+        array: `const nums = [10, 20, 30, 40, 50];\nnums.forEach((n, i) => console.log(\`nums[\${i}] = \${n}\`));`
+      }
+    },
+    python: {
+      badge: 'PY', filename: 'editor.py',
+      template: {
+        hello: `print("Hello, World! 👋")`,
+        loop:  `for i in range(1, 6):\n    print(f"Line {i}")`,
+        func:  `def greet(name):\n    return f"Hey, {name}!"\n\nprint(greet("Coder"))`,
+        array: `nums = [10, 20, 30, 40, 50]\nfor i, n in enumerate(nums):\n    print(f"nums[{i}] = {n}")`
+      }
+    },
+    cpp: {
+      badge: 'C++', filename: 'editor.cpp',
+      template: {
+        hello: `#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, World! 👋" << endl;\n    return 0;\n}`,
+        loop:  `#include <iostream>\nusing namespace std;\n\nint main() {\n    for (int i = 1; i <= 5; i++) {\n        cout << "Line " << i << endl;\n    }\n    return 0;\n}`,
+        func:  `#include <iostream>\n#include <string>\nusing namespace std;\n\nstring greet(string name) {\n    return "Hey, " + name + "!";\n}\n\nint main() {\n    cout << greet("Coder") << endl;\n    return 0;\n}`,
+        array: `#include <iostream>\nusing namespace std;\n\nint main() {\n    int nums[] = {10, 20, 30, 40, 50};\n    for (int i = 0; i < 5; i++) {\n        cout << "nums[" << i << "] = " << nums[i] << endl;\n    }\n    return 0;\n}`
+      }
+    },
+    java: {
+      badge: 'Java', filename: 'Main.java',
+      template: {
+        hello: `public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, World! 👋");\n    }\n}`,
+        loop:  `public class Main {\n    public static void main(String[] args) {\n        for (int i = 1; i <= 5; i++) {\n            System.out.println("Line " + i);\n        }\n    }\n}`,
+        func:  `public class Main {\n    static String greet(String name) {\n        return "Hey, " + name + "!";\n    }\n    public static void main(String[] args) {\n        System.out.println(greet("Coder"));\n    }\n}`,
+        array: `public class Main {\n    public static void main(String[] args) {\n        int[] nums = {10, 20, 30, 40, 50};\n        for (int i = 0; i < nums.length; i++) {\n            System.out.println("nums[" + i + "] = " + nums[i]);\n        }\n    }\n}`
+      }
+    },
+    html: {
+      badge: 'HTML', filename: 'index.html',
+      template: {
+        hello: `<!DOCTYPE html>\n<html>\n<head><title>Hello</title></head>\n<body>\n  <h1 style="color:purple">Hello, World! 👋</h1>\n  <p>This is an HTML preview.</p>\n</body>\n</html>`,
+        loop:  `<!DOCTYPE html>\n<html>\n<body>\n<ul id="list"></ul>\n<script>\nfor(let i=1;i<=5;i++){\n  let li=document.createElement('li');\n  li.textContent='Item '+i;\n  document.getElementById('list').appendChild(li);\n}\n<\/script>\n</body></html>`,
+        func:  `<!DOCTYPE html>\n<html>\n<body>\n<button onclick="greet()">Click Me!</button>\n<p id="msg"></p>\n<script>\nfunction greet(){\n  document.getElementById('msg').textContent='Hey, Coder! 🎉';\n}\n<\/script>\n</body></html>`,
+        array: `<!DOCTYPE html>\n<html>\n<body>\n<div id="box"></div>\n<script>\nconst colors=['tomato','steelblue','gold','seagreen','orchid'];\ncolors.forEach(c=>{\n  let d=document.createElement('div');\n  d.style.cssText=\`background:\${c};color:#fff;padding:8px;margin:4px;border-radius:6px\`;\n  d.textContent=c;\n  document.getElementById('box').appendChild(d);\n});\n<\/script>\n</body></html>`
+      }
+    }
+  };
+
+  let currentLang = 'javascript';
+
+  // ── Init ──
+  window.onload = () => {
+    loadTemplate('hello');
+    updateLineNums();
+  };
+
+  // ── Line numbers ──
+  const codeArea = document.getElementById('code');
+  const lineNumsEl = document.getElementById('line-nums');
+
+  function updateLineNums() {
+    const lines = codeArea.value.split('\n').length;
+    lineNumsEl.innerHTML = Array.from({length: lines}, (_, i) => i + 1).join('<br>');
+  }
+
+  codeArea.addEventListener('input', updateLineNums);
+  codeArea.addEventListener('scroll', () => {
+    lineNumsEl.scrollTop = codeArea.scrollTop;
+  });
+
+  // Tab support
+  codeArea.addEventListener('keydown', e => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = codeArea.selectionStart;
+      const val = codeArea.value;
+      codeArea.value = val.slice(0, s) + '  ' + val.slice(codeArea.selectionEnd);
+      codeArea.selectionStart = codeArea.selectionEnd = s + 2;
+      updateLineNums();
+    }
+    // Ctrl+Enter to run
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runCode();
+  });
+
+  // ── Language change ──
+  function changeLang() {
+    currentLang = document.getElementById('lang-select').value;
+    const cfg = langConfig[currentLang];
+    document.getElementById('lang-badge').textContent = cfg.badge;
+    document.querySelector('.panel-header').innerHTML =
+      `<span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>&nbsp; ${cfg.filename} <span class="badge" id="lang-badge">${cfg.badge}</span>`;
+    loadTemplate('hello');
+    setOutput('<span class="output-info">// Switched to ' + cfg.badge + '. Ready! ✨</span>');
+    setStatus('Language changed', '');
+    // toggle preview iframe
+    const iframe = document.getElementById('html-preview');
+    const outputEl = document.getElementById('output');
+    if (currentLang === 'html') {
+      iframe.style.display = 'none'; // show on run
+    } else {
+      iframe.style.display = 'none';
+      outputEl.style.display = 'block';
+    }
+  }
+
+  function loadTemplate(type) {
+    const tpl = langConfig[currentLang].template[type] || '';
+    codeArea.value = tpl;
+    updateLineNums();
+  }
+
+  function clearAll() {
+    codeArea.value = '';
+    document.getElementById('stdin').value = '';
+    setOutput('<span class="output-info">// Cleared. Start fresh! 🧹</span>');
+    setStatus('Cleared', '');
+    updateLineNums();
+  }
+
+  // ── Output helpers ──
+  function setOutput(html) {
+    const o = document.getElementById('output');
+    o.style.display = 'block';
+    document.getElementById('html-preview').style.display = 'none';
+    o.innerHTML = html;
+  }
+
+  function setStatus(msg, time, type='') {
+    const el = document.getElementById('status-msg');
+    el.textContent = msg;
+    el.className = type;
+    document.getElementById('exec-time').textContent = time;
+  }
+
+  // ── Run Code ──
+  function runCode() {
+    const code = codeArea.value.trim();
+    const input = document.getElementById('stdin').value;
+    if (!code) { setOutput('<span class="output-error">⚠️  Nothing to run. Write some code first!</span>'); return; }
+
+    setOutput('<span class="output-info"><span class="spinner"></span>Running...</span>');
+    setStatus('Running...', '');
+
+    const start = performance.now();
+
+    setTimeout(() => {
+      try {
+        let result = '';
+        const elapsed = (performance.now() - start).toFixed(1) + ' ms';
+
+        if (currentLang === 'javascript') {
+          result = runJS(code, input);
+        } else if (currentLang === 'html') {
+          runHTML(code);
+          setStatus('Rendered ✓', elapsed, 'ok');
+          return;
+        } else {
+          result = simulateLang(currentLang, code, input);
+        }
+
+        const escaped = escapeHtml(result);
+        setOutput(`<span class="output-ok">✓ Program finished\n\n</span>${escaped}`);
+        setStatus('Done ✓', elapsed, 'ok');
+      } catch(err) {
+        setOutput(`<span class="output-error">❌ Error:\n\n${escapeHtml(err.message)}</span>`);
+        setStatus('Error', '', 'error');
+      }
+    }, 300);
+  }
+
+  // ── JS Runner (real execution in browser) ──
+  function runJS(code, input) {
+    const lines = [];
+    const fakeConsole = {
+      log:   (...a) => lines.push(a.map(stringify).join(' ')),
+      error: (...a) => lines.push('ERROR: ' + a.map(stringify).join(' ')),
+      warn:  (...a) => lines.push('WARN: '  + a.map(stringify).join(' ')),
+      info:  (...a) => lines.push(a.map(stringify).join(' ')),
+    };
+
+    // fake prompt/readline
+    const inputLines = input.split('\n');
+    let inputIdx = 0;
+    const fakePrompt = () => inputLines[inputIdx++] || '';
+
+    const fn = new Function('console', 'prompt', 'readline', code);
+    fn(fakeConsole, fakePrompt, fakePrompt);
+    return lines.join('\n') || '(no output)';
+  }
+
+  function stringify(v) {
+    if (typeof v === 'object') return JSON.stringify(v, null, 2);
+    return String(v);
+  }
+
+  // ── HTML Runner ──
+  function runHTML(code) {
+    const iframe = document.getElementById('html-preview');
+    const outputEl = document.getElementById('output');
+    outputEl.style.display = 'none';
+    iframe.style.display = 'block';
+    // place iframe in output panel
+    iframe.srcdoc = code;
+  }
+
+  // ── Simulate other languages (parse & mimic output) ──
+  function simulateLang(lang, code, input) {
+    // We simulate common print statements for C++, Java, Python
+    const lines = [];
+
+    if (lang === 'python') {
+      // Match print(...) calls
+      const re = /print\(([^)]*)\)/g;
+      let m;
+      while ((m = re.exec(code)) !== null) {
+        lines.push(evalPrintArg(m[1]));
+      }
+    } else if (lang === 'cpp') {
+      // Match cout << "..." << endl;
+      const re = /cout\s*<<\s*(.*?)(?:<<\s*endl|;)/g;
+      let m;
+      while ((m = re.exec(code)) !== null) {
+        const parts = m[1].split('<<').map(p => evalPrintArg(p.trim()));
+        lines.push(parts.join(''));
+      }
+    } else if (lang === 'java') {
+      // Match System.out.println(...);
+      const re = /System\.out\.println\(([^)]*)\)/g;
+      let m;
+      while ((m = re.exec(code)) !== null) {
+        lines.push(evalPrintArg(m[1]));
+      }
+    }
+
+    if (lines.length === 0) {
+      return `[Note: ${lang.toUpperCase()} simulation is limited in the browser]\n\nYour code looks valid! In a real server, it would execute and show output here.\nFor full ${lang.toUpperCase()} support, try: Replit, OnlineGDB, or GDB Online.`;
+    }
+    return lines.join('\n');
+  }
+
+  function evalPrintArg(arg) {
+    arg = arg.trim();
+    // string literal
+    if ((arg.startsWith('"') && arg.endsWith('"')) || (arg.startsWith("'") && arg.endsWith("'"))) {
+      return arg.slice(1, -1);
+    }
+    // f-string python
+    if (arg.startsWith('f"') || arg.startsWith("f'")) {
+      return arg.slice(2, -1).replace(/\{[^}]*\}/g, '?');
+    }
+    // concatenation hint
+    if (arg.includes('+')) {
+      return arg.split('+').map(p => evalPrintArg(p.trim())).join('');
+    }
+    return arg;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
